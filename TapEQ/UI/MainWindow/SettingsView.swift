@@ -2,8 +2,8 @@
 //  SettingsView.swift
 //  TapEQ
 //
-//  General settings, the state of the audio capture permission, and
-//  diagnostics for the audio engine.
+//  General settings, the state of the audio capture permission, updates,
+//  and diagnostics for the audio engine.
 //
 
 import AppKit
@@ -12,6 +12,7 @@ import SwiftUI
 
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
+    @Environment(UpdateController.self) private var updates
 
     @State private var launchesAtLogin = SMAppService.mainApp.status == .enabled
     @State private var loginItemError: String?
@@ -66,6 +67,16 @@ struct SettingsView: View {
                 Text("macOS delays captured audio by the latency a Bluetooth device reports (160 ms for AirPods Max), on top of the device's real delay, which puts equalized sound behind the picture in videos. This setting cancels that delay. It relies on the device reporting its latency accurately: if it does not, the system's audio service can restart, interrupting all sound for a moment. TapEQ then switches the setting off for that device.")
             }
 
+            Section {
+                updateSettings
+            } header: {
+                Text("Updates")
+            } footer: {
+                if updates.availability == .available {
+                    Text("TapEQ reads the list of releases from GitHub. Nothing about your Mac is sent. Every update is signed, and installing it quits and reopens TapEQ.")
+                }
+            }
+
             Section("Engine") {
                 diagnostics
             }
@@ -100,6 +111,46 @@ struct SettingsView: View {
             loginItemError = "Could not \(enabled ? "add" : "remove") the login item: \(error.localizedDescription)"
         }
         launchesAtLogin = SMAppService.mainApp.status == .enabled
+    }
+
+    // MARK: Updates
+
+    @ViewBuilder
+    private var updateSettings: some View {
+        LabeledContent("Version", value: updates.currentVersion)
+        switch updates.availability {
+        case .unavailable(let reason):
+            Text(reason)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        case .available:
+            Toggle("Check for updates once a day", isOn: Binding(
+                get: { updates.automaticallyChecksForUpdates },
+                set: { updates.setAutomaticallyChecksForUpdates($0) }
+            ))
+            Toggle("Download and install updates automatically", isOn: Binding(
+                get: { updates.automaticallyDownloadsUpdates },
+                set: { updates.setAutomaticallyDownloadsUpdates($0) }
+            ))
+            .disabled(!updates.allowsAutomaticUpdates)
+            LabeledContent("Last checked") {
+                if let date = updates.lastUpdateCheckDate {
+                    Text(date, format: .relative(presentation: .named))
+                } else {
+                    Text("Never")
+                }
+            }
+            LabeledContent {
+                Button(updates.pendingUpdateVersion.map { "Update to TapEQ \($0)…" } ?? "Check for Updates…") {
+                    updates.checkForUpdates()
+                }
+                .disabled(!updates.canCheckForUpdates && updates.pendingUpdateVersion == nil)
+            } label: {
+                if let version = updates.pendingUpdateVersion {
+                    Text("TapEQ \(version) is available")
+                }
+            }
+        }
     }
 
     // MARK: Permission

@@ -34,7 +34,7 @@ open build/dd/Build/Products/Debug/TapEQ.app
 
 The project signs with the development team set in the project file (automatic signing, hardened runtime, no App Sandbox). To build without a team, add `CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM=` to the command line. With an ad-hoc signature macOS treats every rebuild as a new app and asks for the audio permission again, so a real development identity is more comfortable.
 
-There are no third-party dependencies.
+The one third-party dependency is [Sparkle](https://sparkle-project.org) (MIT), for updates. Xcode resolves it as a Swift package on the first build.
 
 ## Permissions
 
@@ -50,14 +50,14 @@ So a denied permission leaves all audio exactly as it was. After granting it in 
 
 ## Using it
 
-**Menu bar menu.** A native menu. At the top, the current output with its effective preset, and a large Equalizer switch that turns all EQ off and back on with one click ("Bypass all EQ"). Below it, "Output Preset" and one item per playing app, each showing its effective preset and where it came from (App rule, Device rule, Same as output, Override). Each opens a submenu: "Follow Rules" (ticked when there is no override, and showing what the rules give) and the presets to override with. An override lasts until you choose Follow Rules, use "Clear All Overrides", or quit TapEQ. The icon gains a dot while an override is active and a slash while bypassed.
+**Menu bar menu.** A native menu. At the top, the current output with its effective preset, and a large Equalizer switch that turns all EQ off and back on with one click ("Bypass all EQ"). Below it, "Output Preset" and one item per playing app, each showing its effective preset and where it came from (App rule, Device rule, Same as output, Override). Each opens a submenu: "Follow Rules" (ticked when there is no override, and showing what the rules give) and the presets to override with. An override lasts until you choose Follow Rules, use "Clear All Overrides", or quit TapEQ. At the bottom, "Check for Updates…", which becomes "Update to TapEQ x.y…" once a daily check has found one. The icon gains a dot while an override is active and a slash while bypassed.
 
 **Main window** ("Open TapEQ…"):
 
 - **Presets**: built-in presets (read-only, can be duplicated) and your own. The editor has a response graph with draggable band handles (drag for frequency and gain, scroll or Option-drag for Q, double-click to add a band), a band table, a preamp slider, a headroom warning, and "Audition on current output", which applies the preset to the current output while the editor is open. Edits are heard immediately.
 - **Output Devices**: every device seen so far, connected or not, each with a preset.
 - **Apps**: app rules, optionally tied to one output device, with extra bundle IDs for helper processes.
-- **Settings**: launch at login, Dock icon, the preset name next to the menu bar icon (on by default), whether system sound effects are equalized (off by default), permission status, the Bluetooth latency option, and engine diagnostics (taps, aggregate device, sample rate, buffer size, added delay, watchdog events, the last 100 log lines).
+- **Settings**: launch at login, Dock icon, the preset name next to the menu bar icon (on by default), whether system sound effects are equalized (off by default), permission status, the Bluetooth latency option, updates (automatic checks and downloads, the last check, a check button), and engine diagnostics (taps, aggregate device, sample rate, buffer size, added delay, watchdog events, the last 100 log lines).
 
 Data lives in `~/Library/Application Support/TapEQ/` as `presets.json`, `rules.json` and `settings.json`. Each write is atomic and the previous version of each file is kept as `<name>.bak`. A damaged file is replaced by its backup at launch, with a notice in the main window.
 
@@ -79,6 +79,10 @@ A match whose preset is "None" still wins: it means "never equalize this". The w
 Step 5 covers `systemsoundserverd`, the daemon that plays the alert sound and everything else sent through System Sound Services. These sounds are often shorter than the time it takes to build a graph, so equalizing them is off by default: the daemon stays out of the device-wide tap and does not cause a graph to be built. An app rule or override for `systemsoundserverd` still wins, as steps 2 to 4 come first. Sounds an app plays itself are part of that app's audio and follow its rules.
 
 App rules match by bundle ID prefix at a dot boundary: a rule for `com.google.Chrome` covers `com.google.Chrome.helper`. A helper is also matched through the app it belongs to (its nearest ancestor process that is a regular app), which covers Electron apps whose helpers are named differently. When several rules match, the longest matching identifier wins.
+
+## Updates
+
+Released builds update themselves with Sparkle from this repository: once a day they read `appcast.xml` on the `master` branch, and the DMGs are attached to GitHub releases. An update found in the background waits in the menu bar menu instead of opening a window. Debug builds never update. "Updates and releases" in [CLAUDE.md](CLAUDE.md) describes the setup and each release.
 
 ## Architecture
 
@@ -177,4 +181,4 @@ Without the trim the engine still avoids gaps when the set of taps changes, thro
 
 ## Tests
 
-Unit tests cover the DSP (every band type against its analytical response within 0.1 dB, bit transparency of flat presets, click-free coefficient swaps), the resolution order, persistence and the app model. Run them with `xcodebuild test` as shown above.
+Unit tests cover the DSP (every band type against its analytical response within 0.1 dB, bit transparency of flat presets, click-free coefficient swaps), the resolution order, persistence, the app model, and when the updater may start. Run them with `xcodebuild test` as shown above.

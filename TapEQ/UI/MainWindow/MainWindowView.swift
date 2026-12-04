@@ -98,11 +98,13 @@ final class MainWindowNavigation {
 @MainActor
 final class MainWindowController: NSObject, NSWindowDelegate {
     private let model: AppModel
+    private let updates: UpdateController
     private let navigation = MainWindowNavigation()
     private var window: NSWindow?
 
-    init(model: AppModel) {
+    init(model: AppModel, updates: UpdateController) {
         self.model = model
+        self.updates = updates
     }
 
     /// Shows the window, on the given section if one is given.
@@ -112,6 +114,7 @@ final class MainWindowController: NSObject, NSWindowDelegate {
             let hosting = NSHostingController(
                 rootView: MainWindowView(navigation: navigation)
                     .environment(model)
+                    .environment(updates)
             )
             // Let the split view put its title and sidebar button in the
             // window's toolbar, as it would in a SwiftUI scene.

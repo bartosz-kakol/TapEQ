@@ -4,5 +4,17 @@
 <dict>
 	<key>NSAudioCaptureUsageDescription</key>
 	<string>TapEQ captures the audio that apps play so it can apply your equalizer presets and play the result on your output device. Audio is processed in real time and is never recorded or stored.</string>
+	<key>SUEnableAutomaticChecks</key>
+	<true/>
+	<key>SUFeedURL</key>
+	<string>https://raw.githubusercontent.com/$(APP_GITHUB_REPOSITORY)/master/appcast.xml</string>
+	<key>SUPublicEDKey</key>
+	<string>FNWDvMjXnHbhg2JOOpM70looIlye8Ia6PapdIMGAcFM=</string>
+	<key>SURequireSignedFeed</key>
+	<true/>
+	<key>SUScheduledCheckInterval</key>
+	<integer>86400</integer>
+	<key>SUVerifyUpdateBeforeExtraction</key>
+	<true/>
 </dict>
 </plist>

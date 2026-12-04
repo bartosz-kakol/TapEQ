@@ -24,7 +24,8 @@ enum TapEQApp {
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     let model = AppModel()
-    private lazy var mainWindow = MainWindowController(model: model)
+    let updates = UpdateController()
+    private lazy var mainWindow = MainWindowController(model: model, updates: updates)
     private var statusMenu: StatusMenuController?
     private var signalSources: [DispatchSourceSignal] = []
 
@@ -34,12 +35,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         installMainMenu()
         installSignalHandlers()
         model.start()
-        statusMenu = StatusMenuController(model: model) { [weak self] section in
+        statusMenu = StatusMenuController(model: model, updates: updates) { [weak self] section in
             self?.mainWindow.show(section: section)
         }
         #if DEBUG
         if DebugSnapshots.isRequested {
-            DebugSnapshots.run(model: model)
+            DebugSnapshots.run(model: model, updates: updates)
             return
         }
         if let name = ProcessInfo.processInfo.environment["TAPEQ_OPEN_SECTION"],
@@ -53,6 +54,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             // to miss.
             showMainWindow()
         }
+        updates.start()
     }
 
     func applicationWillTerminate(_ notification: Notification) {
@@ -76,6 +78,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         let appMenu = NSMenu()
         appMenu.addItem(withTitle: "About TapEQ", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
+        if updates.availability == .available {
+            let check = appMenu.addItem(withTitle: "Check for Updates…", action: #selector(UpdateController.checkForUpdates(_:)), keyEquivalent: "")
+            check.target = updates
+        }
         appMenu.addItem(.separator())
         appMenu.addItem(withTitle: "Hide TapEQ", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
         appMenu.addItem(.separator())

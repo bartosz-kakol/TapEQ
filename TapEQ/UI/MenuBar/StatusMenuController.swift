@@ -22,6 +22,7 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
     nonisolated static let width: CGFloat = 310
 
     private let model: AppModel
+    private let updates: UpdateController
     private let showMainWindow: (MainWindowView.Section?) -> Void
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private let menu = NSMenu()
@@ -30,8 +31,9 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
     /// What the items below the header were built from.
     private var shownState: MenuState?
 
-    init(model: AppModel, showMainWindow: @escaping (MainWindowView.Section?) -> Void) {
+    init(model: AppModel, updates: UpdateController, showMainWindow: @escaping (MainWindowView.Section?) -> Void) {
         self.model = model
+        self.updates = updates
         self.showMainWindow = showMainWindow
         super.init()
 
@@ -104,7 +106,7 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
     /// rebuilt when what it shows has changed.
     private func rebuild(force: Bool = false) {
         let state = withObservationTracking {
-            MenuState(model: model)
+            MenuState(model: model, updates: updates)
         } onChange: { [weak self] in
             DispatchQueue.main.async {
                 MainActor.assumeIsolated {
@@ -156,9 +158,33 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
         menu.addItem(ActionMenuItem("Open TapEQ…", symbol: "macwindow", key: ",") { [showMainWindow] in
             showMainWindow(nil)
         })
+        if let update = updateItem(state.update) {
+            menu.addItem(update)
+        }
         menu.addItem(ActionMenuItem("Quit TapEQ", symbol: "xmark.circle", key: "q") {
             NSApp.terminate(nil)
         })
+    }
+
+    /// "Check for Updates…", or "Update to TapEQ x.y…" once a scheduled
+    /// check has found an update. Nothing in builds that do not update.
+    private func updateItem(_ state: MenuState.UpdateItem) -> NSMenuItem? {
+        switch state {
+        case .hidden:
+            return nil
+        case .check(let enabled):
+            let item = ActionMenuItem("Check for Updates…", symbol: "arrow.triangle.2.circlepath") { [updates] in
+                updates.checkForUpdates()
+            }
+            item.isEnabled = enabled
+            return item
+        case .install(let version):
+            let item = ActionMenuItem("Update to TapEQ \(version)…", symbol: "arrow.down.circle") { [updates] in
+                updates.checkForUpdates()
+            }
+            item.setSubtitle("A new version is available")
+            return item
+        }
     }
 
     private func permissionItem() -> NSMenuItem {
@@ -321,9 +347,16 @@ private struct MenuState: Equatable {
     let bypassAll: Bool
     let hasActiveOverride: Bool
     let isPermissionSuspect: Bool
+    let update: UpdateItem
+
+    enum UpdateItem: Equatable {
+        case hidden
+        case check(enabled: Bool)
+        case install(version: String)
+    }
 
     @MainActor
-    init(model: AppModel) {
+    init(model: AppModel, updates: UpdateController) {
         let engine = model.engine
         output = engine.currentDevice.map { device in
             let target = Override.Target.device(uid: device.uid)
@@ -355,6 +388,13 @@ private struct MenuState: Equatable {
         bypassAll = model.bypassAll
         hasActiveOverride = model.hasActiveOverride
         isPermissionSuspect = engine.permission == .suspectedDenied
+        if updates.availability != .available {
+            update = .hidden
+        } else if let version = updates.pendingUpdateVersion {
+            update = .install(version: version)
+        } else {
+            update = .check(enabled: updates.canCheckForUpdates)
+        }
     }
 }
 

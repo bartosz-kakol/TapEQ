@@ -21,7 +21,7 @@ enum DebugSnapshots {
 
     private static var windows: [NSWindow] = []
 
-    static func run(model: AppModel) {
+    static func run(model: AppModel, updates: UpdateController) {
         guard let directory else { return }
         // Let the engine find the devices and the playing apps first.
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
@@ -34,7 +34,9 @@ enum DebugSnapshots {
                 )
                 for section in MainWindowView.Section.allCases {
                     capture(
-                        MainWindowView(navigation: MainWindowNavigation(section: section)).environment(model),
+                        MainWindowView(navigation: MainWindowNavigation(section: section))
+                            .environment(model)
+                            .environment(updates),
                         size: NSSize(width: 1_020, height: 700), appearance: appearance,
                         to: directory.appendingPathComponent("main-\(section.rawValue)-\(suffix).png")
                     )
