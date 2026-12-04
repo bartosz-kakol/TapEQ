@@ -34,6 +34,7 @@ final class AppModelTests: XCTestCase {
         XCTAssertFalse(model.bypassAll)
         XCTAssertFalse(model.showDockIcon, "The Dock icon is hidden by default")
         XCTAssertTrue(model.showsPresetInMenuBar, "The preset name is shown by default")
+        XCTAssertFalse(model.equalizesSystemSounds, "System sound effects are left alone by default")
         XCTAssertFalse(model.trimsBluetoothLatency, "The latency trim is opt-in")
         XCTAssertTrue(model.loadWarnings.isEmpty)
     }
@@ -53,6 +54,7 @@ final class AppModelTests: XCTestCase {
         model.bypassAll = true
         model.showDockIcon = true
         model.showsPresetInMenuBar = false
+        model.equalizesSystemSounds = true
         model.trimsBluetoothLatency = true
         model.setOverride(.device(uid: "BuiltInSpeakerDevice"), presetID: nil, lifetime: .untilCleared)
         model.flush()
@@ -70,6 +72,7 @@ final class AppModelTests: XCTestCase {
         XCTAssertTrue(reloaded.bypassAll)
         XCTAssertTrue(reloaded.showDockIcon)
         XCTAssertFalse(reloaded.showsPresetInMenuBar)
+        XCTAssertTrue(reloaded.equalizesSystemSounds)
         XCTAssertTrue(reloaded.trimsBluetoothLatency)
         XCTAssertTrue(reloaded.overrides.isEmpty, "Overrides are never written to disk")
     }

@@ -39,6 +39,10 @@ final class ResolverTests: XCTestCase {
         Resolver.resolve(processBundleIDs: ["com.spotify.client"], deviceUID: device, in: context)
     }
 
+    private func resolveSystemSound(on device: String?, in context: ResolutionContext) -> Resolution {
+        Resolver.resolve(processBundleIDs: ["systemsoundserverd"], deviceUID: device, in: context)
+    }
+
     // MARK: - The order, one step at a time
 
     func testStep1BypassBeatsEverything() {
@@ -78,7 +82,44 @@ final class ResolverTests: XCTestCase {
         XCTAssertEqual(resolveSpotify(on: speakers, in: context), Resolution(presetID: appPreset, source: .appRule))
     }
 
-    func testStep5DeviceOverrideBeatsDeviceRule() {
+    func testStep5SystemSoundsAreLeftAloneByDeviceOverrideAndDeviceRule() {
+        var context = fullContext()
+        XCTAssertEqual(resolveSystemSound(on: speakers, in: context), .systemSound)
+        XCTAssertTrue(PresetSource.systemSounds.isAppLevel, "The engine keeps app-level processes out of the device-wide tap")
+
+        // Whatever the device itself gets is unchanged.
+        XCTAssertEqual(
+            Resolver.resolveDevice(deviceUID: speakers, in: context),
+            Resolution(presetID: deviceOverridePreset, source: .deviceOverride)
+        )
+
+        // With the setting on they are a process like any other.
+        context.equalizesSystemSounds = true
+        XCTAssertEqual(
+            resolveSystemSound(on: speakers, in: context),
+            Resolution(presetID: deviceOverridePreset, source: .deviceOverride)
+        )
+    }
+
+    func testStep5AppLevelDecisionsBeatTheSystemSoundExclusion() {
+        let target = AppTarget(bundleID: "systemsoundserverd", displayName: "System sounds")
+        var context = fullContext()
+        context.rules.append(.app(target, presetID: appPreset))
+        XCTAssertEqual(resolveSystemSound(on: speakers, in: context), Resolution(presetID: appPreset, source: .appRule))
+
+        context.overrides.append(
+            Override(target: .app(bundleID: "systemsoundserverd"), presetID: appOverridePreset, lifetime: .untilCleared)
+        )
+        XCTAssertEqual(
+            resolveSystemSound(on: speakers, in: context),
+            Resolution(presetID: appOverridePreset, source: .appOverride)
+        )
+
+        context.bypassAll = true
+        XCTAssertEqual(resolveSystemSound(on: speakers, in: context), .bypassed)
+    }
+
+    func testStep6DeviceOverrideBeatsDeviceRule() {
         var context = fullContext()
         context.rules.removeAll { $0.app != nil }
         context.overrides.removeAll { $0.target == .app(bundleID: "com.spotify.client") }
@@ -87,7 +128,7 @@ final class ResolverTests: XCTestCase {
         XCTAssertEqual(Resolver.resolveDevice(deviceUID: speakers, in: context), expected)
     }
 
-    func testStep6DeviceRule() {
+    func testStep7DeviceRule() {
         var context = fullContext()
         context.rules.removeAll { $0.app != nil }
         context.overrides.removeAll()
@@ -96,7 +137,7 @@ final class ResolverTests: XCTestCase {
         XCTAssertEqual(Resolver.resolveDevice(deviceUID: speakers, in: context), expected)
     }
 
-    func testStep7NothingMatches() {
+    func testStep8NothingMatches() {
         let empty = ResolutionContext()
         XCTAssertEqual(resolveSpotify(on: speakers, in: empty), .unmatched)
         XCTAssertEqual(Resolver.resolveDevice(deviceUID: speakers, in: empty), .unmatched)

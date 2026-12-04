@@ -39,6 +39,13 @@ struct SettingsView: View {
                 }
             }
 
+            Section("Sound Effects") {
+                Toggle(isOn: $model.equalizesSystemSounds) {
+                    Text("Equalize system sound effects")
+                    Text("Alerts and other system sounds are short, and equalizing them can make them stutter. While this is off they play untouched, unless an app rule or override names them.")
+                }
+            }
+
             Section("Audio Capture Permission") {
                 permissionStatus
                 Button("Open Privacy & Security Settings…") {

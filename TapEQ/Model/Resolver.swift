@@ -17,6 +17,8 @@ enum PresetSource: Equatable, Sendable {
     case appOnDeviceRule
     /// A rule for the app on any device.
     case appRule
+    /// The process plays system sound effects, and those are left alone.
+    case systemSounds
     case deviceOverride
     case deviceRule
     /// Nothing matched.
@@ -26,7 +28,7 @@ enum PresetSource: Equatable, Sendable {
     /// device. App-level processes get their own tap, or none at all.
     var isAppLevel: Bool {
         switch self {
-        case .appOverride, .appOnDeviceRule, .appRule: return true
+        case .appOverride, .appOnDeviceRule, .appRule, .systemSounds: return true
         case .bypass, .deviceOverride, .deviceRule, .none: return false
         }
     }
@@ -40,6 +42,7 @@ enum PresetSource: Equatable, Sendable {
         case .bypass: return "Bypassed"
         case .appOverride, .deviceOverride: return "Override"
         case .appOnDeviceRule, .appRule: return "App rule"
+        case .systemSounds: return "System sound"
         case .deviceRule: return "Device rule"
         case .none: return "None"
         }
@@ -53,6 +56,7 @@ struct Resolution: Equatable, Sendable {
     let source: PresetSource
 
     static let unmatched = Resolution(presetID: nil, source: .none)
+    static let systemSound = Resolution(presetID: nil, source: .systemSounds)
     static let bypassed = Resolution(presetID: nil, source: .bypass)
 }
 
@@ -65,9 +69,19 @@ struct ResolutionContext: Equatable, Sendable {
     /// outside this set (one that was deleted) is skipped as if it were not
     /// there. Nil skips this check.
     var knownPresetIDs: Set<UUID>?
+    /// Whether system sound effects get the output device's preset like
+    /// everything else. Off by default: they are short, and a graph that is
+    /// built because one started playing cuts into it.
+    var equalizesSystemSounds = false
 }
 
 enum Resolver {
+    /// The processes that play system sound effects (the alert sound and
+    /// everything else that goes through System Sound Services), as the
+    /// audio system identifies them. `systemsoundserverd` is a daemon without
+    /// a bundle; this is the identifier the audio system reports for it.
+    static let systemSoundBundleIDs: Set<String> = ["systemsoundserverd"]
+
     /// The effective preset for a process playing on the current default
     /// output device. The first step that matches wins:
     ///
@@ -75,9 +89,11 @@ enum Resolver {
     /// 2. Temporary override for the process's app.
     /// 3. Rule for the app on this device.
     /// 4. Rule for the app on any device.
-    /// 5. Temporary override for the device.
-    /// 6. Rule for the device.
-    /// 7. None.
+    /// 5. The process plays system sound effects, and those are not
+    ///    equalized → None.
+    /// 6. Temporary override for the device.
+    /// 7. Rule for the device.
+    /// 8. None.
     ///
     /// A match whose preset is "None" still wins: it means "never equalize
     /// this", and resolution stops there.
@@ -117,29 +133,39 @@ enum Resolver {
             return Resolution(presetID: match, source: .appRule)
         }
 
-        // 5–7.
+        // 5.
+        if !context.equalizesSystemSounds, isSystemSoundProcess(processBundleIDs) {
+            return .systemSound
+        }
+
+        // 6–8.
         return resolveDevice(deviceUID: deviceUID, in: context)
     }
 
-    /// The device-level outcome: steps 1 and 5–7 of the order above. This is
+    /// Whether any of a process's identifiers names a system sound player.
+    static func isSystemSoundProcess(_ processBundleIDs: [String]) -> Bool {
+        processBundleIDs.contains { systemSoundBundleIDs.contains($0.lowercased()) }
+    }
+
+    /// The device-level outcome: steps 1 and 6–8 of the order above. This is
     /// what applies to every process no app-level step claims.
     static func resolveDevice(deviceUID: String?, in context: ResolutionContext) -> Resolution {
         if context.bypassAll { return .bypassed }
         guard let deviceUID else { return .unmatched }
 
-        // 5.
+        // 6.
         for override in context.overrides {
             if case .device(let uid) = override.target, uid == deviceUID, isUsable(override.presetID, in: context) {
                 return Resolution(presetID: override.presetID, source: .deviceOverride)
             }
         }
-        // 6.
+        // 7.
         for rule in context.rules where rule.kind == .device && rule.deviceUID == deviceUID {
             if isUsable(rule.presetID, in: context) {
                 return Resolution(presetID: rule.presetID, source: .deviceRule)
             }
         }
-        // 7.
+        // 8.
         return .unmatched
     }
 

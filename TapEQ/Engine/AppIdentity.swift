@@ -90,6 +90,15 @@ final class AppIdentityResolver {
         }
 
         if !process.bundleID.isEmpty {
+            if Resolver.isSystemSoundProcess([process.bundleID]) {
+                return AppIdentity(
+                    id: process.bundleID,
+                    name: "System sound effects",
+                    bundleURL: nil,
+                    matchIDs: [process.bundleID],
+                    note: "Alerts and other sounds macOS plays for apps"
+                )
+            }
             if process.bundleID == webKitAudioBundleID {
                 return AppIdentity(
                     id: process.bundleID,

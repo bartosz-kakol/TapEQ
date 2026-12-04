@@ -56,6 +56,9 @@ struct SettingsFile: Codable, Equatable {
     var showDockIcon = false
     /// Show the name of the effective preset next to the menu bar glyph.
     var showsPresetInMenuBar = true
+    /// Give system sound effects the output's preset too. Off unless the
+    /// user turns it on.
+    var equalizesSystemSounds = false
     /// Cancel the system's latency compensation for taps on Bluetooth
     /// outputs. Off unless the user turns it on.
     var trimsBluetoothLatency = false
@@ -63,19 +66,22 @@ struct SettingsFile: Codable, Equatable {
     var latencyTrimDisabledDeviceUIDs: [String] = []
 
     private enum CodingKeys: String, CodingKey {
-        case version, bypassAll, showDockIcon, showsPresetInMenuBar, trimsBluetoothLatency, latencyTrimDisabledDeviceUIDs
+        case version, bypassAll, showDockIcon, showsPresetInMenuBar, equalizesSystemSounds
+        case trimsBluetoothLatency, latencyTrimDisabledDeviceUIDs
     }
 
     init(
         bypassAll: Bool = false,
         showDockIcon: Bool = false,
         showsPresetInMenuBar: Bool = true,
+        equalizesSystemSounds: Bool = false,
         trimsBluetoothLatency: Bool = false,
         latencyTrimDisabledDeviceUIDs: [String] = []
     ) {
         self.bypassAll = bypassAll
         self.showDockIcon = showDockIcon
         self.showsPresetInMenuBar = showsPresetInMenuBar
+        self.equalizesSystemSounds = equalizesSystemSounds
         self.trimsBluetoothLatency = trimsBluetoothLatency
         self.latencyTrimDisabledDeviceUIDs = latencyTrimDisabledDeviceUIDs
     }
@@ -86,6 +92,7 @@ struct SettingsFile: Codable, Equatable {
         bypassAll = try container.decodeIfPresent(Bool.self, forKey: .bypassAll) ?? false
         showDockIcon = try container.decodeIfPresent(Bool.self, forKey: .showDockIcon) ?? false
         showsPresetInMenuBar = try container.decodeIfPresent(Bool.self, forKey: .showsPresetInMenuBar) ?? true
+        equalizesSystemSounds = try container.decodeIfPresent(Bool.self, forKey: .equalizesSystemSounds) ?? false
         trimsBluetoothLatency = try container.decodeIfPresent(Bool.self, forKey: .trimsBluetoothLatency) ?? false
         latencyTrimDisabledDeviceUIDs = try container.decodeIfPresent([String].self, forKey: .latencyTrimDisabledDeviceUIDs) ?? []
     }

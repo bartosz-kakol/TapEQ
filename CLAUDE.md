@@ -63,7 +63,7 @@ UI (SwiftUI)  ──reads/edits──▶  AppModel  ──EngineConfiguration─
                                                                     TapGraph ──▶ RenderContext / EQKernel (IO thread)
 ```
 
-**Model (`TapEQ/Model`)**. `AppModel` (`@Observable`) owns presets, rules, known devices, overrides and settings. Every mutation saves (debounced) and calls `pushConfiguration()`, which hands the engine a value snapshot: `ResolutionContext` plus presets. Overrides and the audition are in memory only; the audition is injected as a device override at push time. `Resolver.resolve` is the single, pure implementation of the resolution order (bypass → app override → app-on-device rule → app rule → device override → device rule → none); a match whose preset is nil ("None") still wins. Rules that point at a deleted preset are skipped, not removed.
+**Model (`TapEQ/Model`)**. `AppModel` (`@Observable`) owns presets, rules, known devices, overrides and settings. Every mutation saves (debounced) and calls `pushConfiguration()`, which hands the engine a value snapshot: `ResolutionContext` plus presets. Overrides and the audition are in memory only; the audition is injected as a device override at push time. `Resolver.resolve` is the single, pure implementation of the resolution order (bypass → app override → app-on-device rule → app rule → system sounds left alone → device override → device rule → none); a match whose preset is nil ("None") still wins. Rules that point at a deleted preset are skipped, not removed.
 
 **Engine (`TapEQ/Engine`)**. `AudioEngine.reconcile()` is the one place where state becomes audio. It computes a `GraphPlan` (one `TapPlan` per app-level preset, plus one global tap if the device has a preset) and compares it with what is running:
 
@@ -130,3 +130,4 @@ Nothing has been committed beyond the initial scaffold commit; do not commit unl
 | Force-quitting restores normal audio | Partly: after `kill -9` the system had destroyed the old tap. Not checked by ear. |
 | Denying the capture permission leaves audio untouched and shows a message | Not run (permission already granted on the build machine). |
 | Duplex outputs (USB headsets): taps map to the last input buffers | Confirmed on a virtual duplex device (layout `[1, 2]`), not on real hardware. |
+| With "Equalize system sound effects" off, an alert sound is not tapped and does not cause a graph to be built | Unit tests on the resolution order only. `systemsoundserverd` was observed as the process that plays the alert sound; the engine was not run against it. |

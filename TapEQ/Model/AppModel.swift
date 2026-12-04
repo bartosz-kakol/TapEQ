@@ -51,6 +51,16 @@ final class AppModel {
         }
     }
 
+    /// Gives system sound effects the output's preset like everything else.
+    /// Off by default: see `ResolutionContext.equalizesSystemSounds`.
+    var equalizesSystemSounds = false {
+        didSet {
+            guard equalizesSystemSounds != oldValue else { return }
+            scheduleSave(.settings)
+            pushConfiguration()
+        }
+    }
+
     /// Cancels the latency the system adds to tap audio on Bluetooth
     /// outputs. Opt-in: see the README for what can go wrong.
     var trimsBluetoothLatency = false {
@@ -221,6 +231,7 @@ final class AppModel {
             bypassAll = settings.bypassAll
             showDockIcon = settings.showDockIcon
             showsPresetInMenuBar = settings.showsPresetInMenuBar
+            equalizesSystemSounds = settings.equalizesSystemSounds
             trimsBluetoothLatency = settings.trimsBluetoothLatency
             latencyTrimDisabledDeviceUIDs = settings.latencyTrimDisabledDeviceUIDs
         }
@@ -272,6 +283,7 @@ final class AppModel {
                         bypassAll: bypassAll,
                         showDockIcon: showDockIcon,
                         showsPresetInMenuBar: showsPresetInMenuBar,
+                        equalizesSystemSounds: equalizesSystemSounds,
                         trimsBluetoothLatency: trimsBluetoothLatency,
                         latencyTrimDisabledDeviceUIDs: latencyTrimDisabledDeviceUIDs
                     ), to: .settings)
@@ -299,7 +311,8 @@ final class AppModel {
             bypassAll: bypassAll,
             rules: rules,
             overrides: overrides,
-            knownPresetIDs: Set(presets.map(\.id))
+            knownPresetIDs: Set(presets.map(\.id)),
+            equalizesSystemSounds: equalizesSystemSounds
         )
     }
 

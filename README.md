@@ -57,7 +57,7 @@ So a denied permission leaves all audio exactly as it was. After granting it in 
 - **Presets**: built-in presets (read-only, can be duplicated) and your own. The editor has a response graph with draggable band handles (drag for frequency and gain, scroll or Option-drag for Q, double-click to add a band), a band table, a preamp slider, a headroom warning, and "Audition on current output", which applies the preset to the current output while the editor is open. Edits are heard immediately.
 - **Output Devices**: every device seen so far, connected or not, each with a preset.
 - **Apps**: app rules, optionally tied to one output device, with extra bundle IDs for helper processes.
-- **Settings**: launch at login, Dock icon, the preset name next to the menu bar icon (on by default), permission status, the Bluetooth latency option, and engine diagnostics (taps, aggregate device, sample rate, buffer size, added delay, watchdog events, the last 100 log lines).
+- **Settings**: launch at login, Dock icon, the preset name next to the menu bar icon (on by default), whether system sound effects are equalized (off by default), permission status, the Bluetooth latency option, and engine diagnostics (taps, aggregate device, sample rate, buffer size, added delay, watchdog events, the last 100 log lines).
 
 Data lives in `~/Library/Application Support/TapEQ/` as `presets.json`, `rules.json` and `settings.json`. Each write is atomic and the previous version of each file is kept as `<name>.bak`. A damaged file is replaced by its backup at launch, with a notice in the main window.
 
@@ -69,11 +69,14 @@ For a process playing on the current default output device, the first match wins
 2. Override for the process's app.
 3. Rule for the app on this device.
 4. Rule for the app on any device.
-5. Override for the device.
-6. Rule for the device.
-7. None.
+5. The process plays system sound effects and "Equalize system sound effects" is off → None.
+6. Override for the device.
+7. Rule for the device.
+8. None.
 
 A match whose preset is "None" still wins: it means "never equalize this". The whole order is one pure function, `Resolver.resolve`, in `TapEQ/Model/Resolver.swift`.
+
+Step 5 covers `systemsoundserverd`, the daemon that plays the alert sound and everything else sent through System Sound Services. These sounds are often shorter than the time it takes to build a graph, so equalizing them is off by default: the daemon stays out of the device-wide tap and does not cause a graph to be built. An app rule or override for `systemsoundserverd` still wins, as steps 2 to 4 come first. Sounds an app plays itself are part of that app's audio and follow its rules.
 
 App rules match by bundle ID prefix at a dot boundary: a rule for `com.google.Chrome` covers `com.google.Chrome.helper`. A helper is also matched through the app it belongs to (its nearest ancestor process that is a regular app), which covers Electron apps whose helpers are named differently. When several rules match, the longest matching identifier wins.
 
@@ -97,7 +100,7 @@ TapEQTests/ DSP, resolver, persistence and model tests
 For the current default output device, `AudioEngine` resolves the effective preset of every audio process and builds one `TapGraph`:
 
 - One `CATapDescription` per app-level preset: a private, stereo mixdown of the matching process objects, `mutedWhenTapped`.
-- If the device has a preset, one private, stereo **global** tap that excludes TapEQ itself and every process an app-level decision already covers (including apps resolved to "None", which are therefore not tapped at all).
+- If the device has a preset, one private, stereo **global** tap that excludes TapEQ itself and every process an app-level decision already covers (including apps resolved to "None" and, by default, the system sound daemon, which are therefore not tapped at all).
 - One private aggregate device with the real output device as main sub-device and every tap in its tap list, drift compensation enabled.
 - One IOProc, created with `AudioDeviceCreateIOProcIDWithBlock` and a nil queue so it runs on the device's IO thread. For each tap it runs that tap's EQ chain, sums the results, applies a soft clipper and writes the first two output channels (a mono device gets the average).
 

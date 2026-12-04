@@ -265,6 +265,7 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
         case .appOverride: return name
         case .deviceOverride: return isOutput ? name : "\(name) · Same as output"
         case .appOnDeviceRule, .appRule: return "\(name) · App rule"
+        case .systemSounds: return "No EQ · System sound"
         case .deviceRule: return isOutput ? "\(name) · Device rule" : "\(name) · Same as output"
         }
     }
@@ -275,6 +276,7 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
         switch resolution.source {
         case .none: return isOutput ? "No rule for this output: No EQ" : "No rule: No EQ"
         case .appOnDeviceRule, .appRule: return "App rule: \(name)"
+        case .systemSounds: return "System sound: No EQ"
         case .deviceRule: return isOutput ? "Device rule: \(name)" : "Same as output: \(name)"
         case .deviceOverride: return "Same as output: \(name)"
         case .bypass, .appOverride: return name
