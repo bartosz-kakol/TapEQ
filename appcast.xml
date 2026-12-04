@@ -1,0 +1,28 @@
+<?xml version="1.0" standalone="yes"?><!-- sparkle-sign-warning:
+IMPORTANT: This file was signed by Sparkle. Any modifications to this file requires re-signing this file with generate_appcast or sign_update! The signed signature will be embedded at the end of this file.
+--><rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0">
+    <channel>
+        <title>TapEQ</title>
+        <item>
+            <title>1.0</title>
+            <pubDate>Fri, 04 Dec 2026 19:02:49 +0100</pubDate>
+            <link>https://github.com/bartosz-kakol/TapEQ</link>
+            <sparkle:version>1</sparkle:version>
+            <sparkle:shortVersionString>1.0</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.2</sparkle:minimumSystemVersion>
+            <description sparkle:format="markdown"><![CDATA[First release of TapEQ: parametric EQ for your Mac's audio, per output device and per app, with no audio driver.
+
+- Presets with up to 12 bands, a response graph you can drag, and audition on the current output.
+- Rules pick a preset for each output device, each app, or an app on one device; override them from the menu bar.
+- System sound effects are left untouched unless you choose to equalize them.
+- TapEQ now updates itself: it checks for a new version once a day and shows it in the menu bar menu.
+
+Requires macOS 14.2 or later. Drag TapEQ to Applications to install it. The first time an app plays sound, macOS asks whether TapEQ may record system audio; allow it for the EQ to work.
+]]></description>
+            <enclosure url="https://github.com/bartosz-kakol/TapEQ/releases/download/v1.0/TapEQ-1.0.dmg" length="3602533" type="application/octet-stream" sparkle:edSignature="cX7qfTOteiH2AOFG2pjHRUO+I6jyjfGG5wRRqsZnPKB1MP73EdrPFRVEm+4OtlnJOBD7fFmWNzF5CDNOuPjODw=="></enclosure>
+        </item>
+    </channel>
+</rss><!-- sparkle-signatures:
+edSignature: 9mD1mMhDlzyzQgCjaJWwAxt4WE3gAMgHuSYTq4Wge46H3QblrgzkuAIbVZFFYxEWOSliE7aKQrrFg68XgOTpCw==
+length: 1864
+-->
